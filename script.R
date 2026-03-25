@@ -17,7 +17,7 @@ regen_qc <- read.csv("C:/Users/as3243/Downloads/RgenenAG_16s - QC.csv")
 clean_data <- regen_qc[regen_qc$Treatment != "-", ]
 clean_data$Treatment_group <- sub("_R.*", "", clean_data$Treatment)
 
-ggplot(clean_data, aes(x = Treatment_group, y = qubit_conc)) +
+qubit_raw_plot <- ggplot(clean_data, aes(x = Treatment_group, y = qubit_conc)) +
   geom_boxplot(outlier.shape = NA, fill = "grey85") +
   geom_jitter(width = 0.15, size = 2.5, colour = "black") +
   theme_classic() +
@@ -25,6 +25,15 @@ ggplot(clean_data, aes(x = Treatment_group, y = qubit_conc)) +
     x = "Treatment",
     y = "Qubit concentration"
   )
+
+# Save as a high-quality PNG
+ggsave(
+  filename = "plots/qubit_concentration_boxplot.png",
+  plot = qubit_raw_plot,
+  width = 8,
+  height = 6,
+  dpi = 300
+)
 
 clean_data %>%
   group_by(Treatment_group) %>%
@@ -73,11 +82,19 @@ model <- lmer(qubit_conc ~ Treat_ID + (1 | Block), data = clean_data)
 summary(model)
 
 # Generate the coefficient plot
-plot_model(model,
+dna_model_plot <- plot_model(model,
            type = "est",
            show.values = TRUE,
            value.offset = .3,
            title = "Effect of Treatments on DNA Concentration (Adjusted for Block)")
+
+ggsave(
+  filename = "plots/dna_model_plot.png",
+  plot = dna_model_plot,
+  width = 8,
+  height = 6,
+  dpi = 300
+)
 
 plot(model, main = "Residuals vs Fitted")
 qqnorm(residuals(model))
@@ -87,8 +104,10 @@ qqline(residuals(model), col = "red")
 emm <- emmeans(model, "Treat_ID")
 
 # Run the pairwise comparison (Tukey adjustment)
-pairs(emm, adjust = "tukey")
-
+tukey_treat_dna <- pairs(emm, adjust = "tukey")
+write.csv(as.data.frame(tukey_treat_dna),
+          file = "stats_tests/tukey_pairwise_comparisons_dna.csv",
+          row.names = FALSE)
 ################################################################################
 ###### Soil Chemical Analysis ##################################################
 ################################################################################
