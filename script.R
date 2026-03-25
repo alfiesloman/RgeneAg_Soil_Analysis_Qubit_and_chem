@@ -78,9 +78,18 @@ clean_data <- clean_data %>%
 # (1|Block) allows each block to have its own random intercept
 model <- lmer(qubit_conc ~ Treat_ID + (1 | Block), data = clean_data)
 
-# Check the summary
-summary(model)
+library(broom.mixed)
+LMM_tidy <- tidy(model)
+write.csv(LMM_tidy, file = "stats_tests/LMM_treat_dna_tidy.csv", row.names = FALSE)
 
+# Check the summary
+LMM_treat_dna <- summary(model)
+# Extract just the coefficients table
+LMM_df <- as.data.frame(coef(summary(model)))
+
+write.csv(LMM_df,
+          file = "stats_tests/LMM_treat_dna.csv",
+          row.names = TRUE) # Set to TRUE to keep the variable names!
 # Generate the coefficient plot
 dna_model_plot <- plot_model(model,
            type = "est",
